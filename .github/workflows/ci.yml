@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+        cache: 'npm'
+
+    - name: Install dependencies
+      run: npm ci
+
+    - name: Build
+      run: npm run build
+
+    - name: Check TypeScript
+      run: npx tsc --noEmit
+
+    - name: Test CLI version
+      run: node dist/index.js --version
+
+    - name: Test CLI help
+      run: node dist/index.js --help
+
+    - name: Test audit help
+      run: node dist/index.js audit --help
+
+    - name: Test fix help
+      run: node dist/index.js fix --help
+
+    - name: Test simulate help
+      run: node dist/index.js simulate --help
