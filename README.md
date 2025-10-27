@@ -1,0 +1,165 @@
+# ekom-cli
+
+AI-powered PDP (Product Detail Page) audit, fix, and simulation CLI for e-commerce.
+
+## Features
+
+- **Audit**: Analyze PDPs for AI/SEO discoverability and structured-data health
+- **Fix**: Generate brand-safe rewrites for copy and JSON-LD
+- **Simulate**: Test AI-answer visibility on buying-intent queries
+
+## Installation
+
+```bash
+npm install -g ekom-cli
+```
+
+Or run directly with npx:
+
+```bash
+npx ekom-cli audit <url>
+```
+
+## Prerequisites
+
+Set your Anthropic API key:
+
+```bash
+export ANTHROPIC_API_KEY="your-key-here"
+```
+
+## Usage
+
+### Audit Command
+
+Audit a single PDP:
+
+```bash
+npx ekom-cli audit https://example.com/product \
+  --brand "Acme" \
+  --category "watches" \
+  --voice "confident, helpful"
+```
+
+Audit multiple URLs from a file:
+
+```bash
+npx ekom-cli audit --file urls.txt \
+  --brand "Acme" \
+  --category "outdoor-gear"
+```
+
+**Output:** `reports/acme/watches/audit_2025-10-27T18-19-54.json` with scores, issues, and next best actions.
+
+### Fix Command
+
+Generate fixes for a PDP:
+
+```bash
+npx ekom-cli fix https://example.com/product \
+  --brand "Acme" \
+  --category "watches" \
+  --voice "confident, helpful"
+```
+
+**Output:**
+- `reports/acme/watches/fix_2025-10-27T18-21-27.json` with rewrites and JSON-LD patches
+- `reports/acme/watches/diff_2025-10-27T18-21-27.md` human-readable diff
+
+### Simulate Command
+
+Simulate AI visibility on queries:
+
+```bash
+npx ekom-cli simulate https://example.com/product \
+  --brand "Acme" \
+  --category "watches" \
+  --queries "best merino tshirt 2025" \
+  --queries "odor resistant hiking tee"
+```
+
+**Output:** `reports/acme/watches/simulation_2025-10-27T18-21-54.json` with per-query results and summary.
+
+### Organized Report Storage
+
+All reports are automatically organized by brand and category with timestamps:
+
+```
+reports/
+├── acme/
+│   ├── watches/
+│   │   ├── audit_2025-10-27T18-19-54.json
+│   │   ├── fix_2025-10-27T18-21-27.json
+│   │   └── diff_2025-10-27T18-21-27.md
+│   └── apparel/
+│       └── ...
+└── bass-pro-shops/
+    └── outdoor-gear/
+        └── ...
+```
+
+See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
+
+## Options
+
+| Flag | Description | Default |
+|------|-------------|---------|
+| `--brand <name>` | Brand name for prompts | `"Unknown Brand"` |
+| `--category <name>` | Product category (e.g., "watches", "apparel") | `"general"` |
+| `--voice <tone>` | Brand voice/tone | `"professional and helpful"` |
+| `--file <path>` | File with URLs (audit only) | - |
+| `--export <path>` | Diff output filename (fix) | Auto-generated |
+| `--report <path>` | Report output filename (simulate) | Auto-generated |
+| `--queries <queries...>` | Queries to simulate | - |
+
+## Example Output
+
+### Audit
+
+```json
+{
+  "scores": {
+    "schemaCompleteness": 65,
+    "attributeCompleteness": 40,
+    "duplicateRisk": 20,
+    "thinContentRisk": 55,
+    "aiCiteLikelihood": 45
+  },
+  "issues": [
+    {
+      "id": "missing_gtin",
+      "severity": "high",
+      "why": "Product lacks GTIN which is critical for product matching"
+    }
+  ],
+  "extracted": {
+    "currentTitle": "Men's T-Shirt",
+    "keyAttributesMissing": ["gtin", "material", "mpn"],
+    "currentJSONLDTypes": ["Product"]
+  },
+  "nextBestActions": [
+    {
+      "action": "add_attribute",
+      "field": "material",
+      "suggest": "100% merino wool"
+    }
+  ]
+}
+```
+
+## Development
+
+```bash
+# Install dependencies
+npm install
+
+# Build
+npm run build
+
+# Run locally
+node dist/index.js audit <url>
+```
+
+## License
+
+MIT

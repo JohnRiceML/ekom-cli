@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+.env
+
+# Legacy output files (deprecated)
+audit.json
+fix.json
+sim.json
+diff.md
+
+# New organized reports folder
+reports/
