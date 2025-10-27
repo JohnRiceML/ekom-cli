@@ -7,6 +7,7 @@ import { callClaude } from '../anthro.js';
 import { buildAuditPrompt } from '../prompts.js';
 import { AuditResultSchema, type AuditResult } from '../schemas.js';
 import { createOutputFile, generateFilename } from '../utils/output.js';
+import { calculateDemandPrediction, getRiskEmoji } from '../scoring/demand.js';
 
 export interface AuditOptions {
   brand: string;
@@ -51,7 +52,29 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
           const parsed = JSON.parse(response);
           const validated = AuditResultSchema.parse(parsed);
 
-          results.push({ ...validated, url });
+          // Calculate demand prediction
+          const demandPrediction = calculateDemandPrediction({
+            aiCiteLikelihood: validated.scores.aiCiteLikelihood,
+            category: category || 'general',
+          });
+
+          // Enhance result with demand insights
+          const enhancedResult = {
+            ...validated,
+            scores: {
+              ...validated.scores,
+              demandPrediction: demandPrediction.demandPrediction,
+              stockoutRisk: demandPrediction.stockoutRisk,
+            },
+            demandInsights: {
+              predictedVelocity: demandPrediction.predictedVelocity,
+              riskLevel: demandPrediction.riskLevel,
+              reasoning: demandPrediction.reasoning,
+              recommendation: demandPrediction.recommendation,
+            },
+          };
+
+          results.push({ ...enhancedResult, url });
         } catch (error: any) {
           spinner.warn(`Failed to audit ${url}: ${error.message}`);
         }
@@ -82,6 +105,17 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
       for (const result of results) {
         console.log(`\nURL: ${result.url}`);
         console.log(`AI Cite Likelihood: ${result.scores.aiCiteLikelihood}/100`);
+
+        // Display demand prediction
+        if (result.scores.demandPrediction !== undefined) {
+          const riskEmoji = getRiskEmoji(result.scores.stockoutRisk || 'low');
+          console.log(`Demand Prediction: ${result.scores.demandPrediction}/100 ${riskEmoji} ${result.scores.stockoutRisk?.toUpperCase()} RISK`);
+          if (result.demandInsights) {
+            console.log(`  └─ ${result.demandInsights.reasoning}`);
+            console.log(`  └─ Velocity: ${result.demandInsights.predictedVelocity}`);
+          }
+        }
+
         console.log(`Issues: ${result.issues.length} (${result.issues.filter(i => i.severity === 'high').length} high)`);
         console.log(`Next Actions: ${result.nextBestActions.length}`);
       }

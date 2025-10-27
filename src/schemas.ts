@@ -19,6 +19,8 @@ export const AuditScoresSchema = z.object({
   duplicateRisk: z.number().min(0).max(100),
   thinContentRisk: z.number().min(0).max(100),
   aiCiteLikelihood: z.number().min(0).max(100),
+  demandPrediction: z.number().min(0).max(100).optional(),
+  stockoutRisk: z.enum(['low', 'medium', 'high']).optional(),
 });
 
 export const AuditExtractedSchema = z.object({
@@ -27,11 +29,19 @@ export const AuditExtractedSchema = z.object({
   currentJSONLDTypes: z.array(z.string()),
 });
 
+export const DemandInsightsSchema = z.object({
+  predictedVelocity: z.string(),
+  riskLevel: z.enum(['low', 'medium', 'high']),
+  reasoning: z.string(),
+  recommendation: z.string(),
+});
+
 export const AuditResultSchema = z.object({
   scores: AuditScoresSchema,
   issues: z.array(IssueSchema),
   extracted: AuditExtractedSchema,
   nextBestActions: z.array(NextBestActionSchema),
+  demandInsights: DemandInsightsSchema.optional(),
 });
 
 // Fix schemas
@@ -83,6 +93,7 @@ export type Issue = z.infer<typeof IssueSchema>;
 export type NextBestAction = z.infer<typeof NextBestActionSchema>;
 export type AuditScores = z.infer<typeof AuditScoresSchema>;
 export type AuditExtracted = z.infer<typeof AuditExtractedSchema>;
+export type DemandInsights = z.infer<typeof DemandInsightsSchema>;
 export type AuditResult = z.infer<typeof AuditResultSchema>;
 
 export type JSONLDPatch = z.infer<typeof JSONLDPatchSchema>;

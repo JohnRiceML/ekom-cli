@@ -49,7 +49,12 @@ npx ekom-cli audit --file urls.txt \
   --category "outdoor-gear"
 ```
 
-**Output:** `reports/acme/watches/audit_2025-10-27T18-19-54.json` with scores, issues, and next best actions.
+**Output:** `reports/acme/watches/audit_2025-10-27T18-19-54.json` with:
+- AI Discoverability Score (0-100)
+- **Demand Prediction Score (0-100)** - NEW!
+- Stockout risk level (low/medium/high)
+- Predicted velocity increase
+- Issues and recommended actions
 
 ### Fix Command
 
@@ -123,7 +128,9 @@ See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
     "attributeCompleteness": 40,
     "duplicateRisk": 20,
     "thinContentRisk": 55,
-    "aiCiteLikelihood": 45
+    "aiCiteLikelihood": 70,
+    "demandPrediction": 68,
+    "stockoutRisk": "medium"
   },
   "issues": [
     {
@@ -137,6 +144,12 @@ See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
     "keyAttributesMissing": ["gtin", "material", "mpn"],
     "currentJSONLDTypes": ["Product"]
   },
+  "demandInsights": {
+    "predictedVelocity": "+54%",
+    "riskLevel": "medium",
+    "reasoning": "Good AI visibility + trending category",
+    "recommendation": "Watch for demand changes. Keep safety stock available and monitor AI mentions."
+  },
   "nextBestActions": [
     {
       "action": "add_attribute",
@@ -146,6 +159,12 @@ See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
   ]
 }
 ```
+
+#### Understanding Demand Prediction
+
+- **🔴 High Risk (75+)**: Product likely to see demand spike. Monitor inventory closely.
+- **🟡 Medium Risk (50-75)**: Watch for changes. Keep safety stock available.
+- **🟢 Low Risk (<50)**: Standard inventory management.
 
 ## Development
 
