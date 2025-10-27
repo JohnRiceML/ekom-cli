@@ -7,6 +7,7 @@ AI-powered PDP (Product Detail Page) audit, fix, and simulation CLI for e-commer
 - **Audit**: Analyze PDPs for AI/SEO discoverability and structured-data health
 - **Fix**: Generate brand-safe rewrites for copy and JSON-LD
 - **Simulate**: Test AI-answer visibility on buying-intent queries
+- **Multi-Platform**: Works with Shopify, WooCommerce, BigCommerce, Magento, and more (see [Platform Compatibility](PLATFORM_COMPATIBILITY.md))
 
 ## Installation
 
