@@ -148,7 +148,30 @@ See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
     "predictedVelocity": "+54%",
     "riskLevel": "medium",
     "reasoning": "Good AI visibility + trending category",
-    "recommendation": "Watch for demand changes. Keep safety stock available and monitor AI mentions."
+    "recommendation": "Watch for demand changes. Keep safety stock available and monitor AI mentions.",
+    "inventoryRecommendation": {
+      "currentStock": 45,
+      "recommendedSafetyStock": 89,
+      "unitsNeeded": 44,
+      "reorderPoint": 36,
+      "leadTimeBuffer": 14
+    },
+    "demandDrivers": [
+      {
+        "factor": "High AI mention frequency",
+        "impact": "+14%",
+        "detected": true
+      },
+      {
+        "factor": "Trending category: Watches",
+        "impact": "+20%",
+        "detected": true
+      }
+    ],
+    "timeline": {
+      "next7Days": "+12%",
+      "next30Days": "+40%"
+    }
   },
   "nextBestActions": [
     {
@@ -165,6 +188,23 @@ See [ORGANIZED_REPORTS.md](ORGANIZED_REPORTS.md) for full details.
 - **🔴 High Risk (75+)**: Product likely to see demand spike. Monitor inventory closely.
 - **🟡 Medium Risk (50-75)**: Watch for changes. Keep safety stock available.
 - **🟢 Low Risk (<50)**: Standard inventory management.
+
+#### Enhanced Demand Features
+
+**Inventory Recommendations:**
+- Calculates optimal safety stock based on predicted velocity
+- Provides reorder point to prevent stockouts
+- Adjusts lead time buffer based on risk level (7-21 days)
+
+**Demand Drivers:**
+- Identifies specific factors contributing to demand
+- Quantifies impact of each driver (e.g., "+14% from AI mentions")
+- Flags potential competitor stockout spillover (⚠️)
+
+**Timeline Predictions:**
+- Short-term forecast (next 7 days)
+- Medium-term forecast (next 30 days)
+- Peak risk window identification during seasonal periods
 
 ## Development
 

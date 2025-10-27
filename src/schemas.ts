@@ -29,11 +29,34 @@ export const AuditExtractedSchema = z.object({
   currentJSONLDTypes: z.array(z.string()),
 });
 
+export const InventoryRecommendationSchema = z.object({
+  currentStock: z.number(),
+  recommendedSafetyStock: z.number(),
+  unitsNeeded: z.number(),
+  reorderPoint: z.number(),
+  leadTimeBuffer: z.number(),
+});
+
+export const DemandDriverSchema = z.object({
+  factor: z.string(),
+  impact: z.string(),
+  detected: z.boolean(),
+});
+
+export const DemandTimelineSchema = z.object({
+  next7Days: z.string(),
+  next30Days: z.string(),
+  peakWindow: z.string().optional(),
+});
+
 export const DemandInsightsSchema = z.object({
   predictedVelocity: z.string(),
   riskLevel: z.enum(['low', 'medium', 'high']),
   reasoning: z.string(),
   recommendation: z.string(),
+  inventoryRecommendation: InventoryRecommendationSchema.optional(),
+  demandDrivers: z.array(DemandDriverSchema).optional(),
+  timeline: DemandTimelineSchema.optional(),
 });
 
 export const AuditResultSchema = z.object({
@@ -93,6 +116,9 @@ export type Issue = z.infer<typeof IssueSchema>;
 export type NextBestAction = z.infer<typeof NextBestActionSchema>;
 export type AuditScores = z.infer<typeof AuditScoresSchema>;
 export type AuditExtracted = z.infer<typeof AuditExtractedSchema>;
+export type InventoryRecommendation = z.infer<typeof InventoryRecommendationSchema>;
+export type DemandDriver = z.infer<typeof DemandDriverSchema>;
+export type DemandTimeline = z.infer<typeof DemandTimelineSchema>;
 export type DemandInsights = z.infer<typeof DemandInsightsSchema>;
 export type AuditResult = z.infer<typeof AuditResultSchema>;
 

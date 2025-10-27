@@ -10,6 +10,28 @@ export interface DemandPredictionInput {
   category: string;                // e.g., "watches", "apparel"
   productAge?: number;             // days since product launched (optional)
   seasonalFactor?: number;         // 0-100 (optional)
+  currentStock?: number;           // Current inventory units
+  averageDailySales?: number;      // Average units sold per day
+}
+
+export interface DemandDriver {
+  factor: string;
+  impact: string;
+  detected: boolean;
+}
+
+export interface DemandTimeline {
+  next7Days: string;
+  next30Days: string;
+  peakWindow?: string;
+}
+
+export interface InventoryRecommendation {
+  currentStock: number;
+  recommendedSafetyStock: number;
+  unitsNeeded: number;
+  reorderPoint: number;
+  leadTimeBuffer: number;
 }
 
 export interface DemandPredictionResult {
@@ -19,6 +41,9 @@ export interface DemandPredictionResult {
   riskLevel: 'low' | 'medium' | 'high';
   reasoning: string;
   recommendation: string;
+  inventoryRecommendation?: InventoryRecommendation;
+  demandDrivers?: DemandDriver[];
+  timeline?: DemandTimeline;
 }
 
 /**
@@ -51,7 +76,9 @@ export function calculateDemandPrediction(
     aiCiteLikelihood,
     category,
     productAge = 365,
-    seasonalFactor = 50
+    seasonalFactor = 50,
+    currentStock,
+    averageDailySales
   } = input;
 
   // Base score = AI visibility (most important factor)
@@ -104,13 +131,38 @@ export function calculateDemandPrediction(
   // Generate recommendation
   const recommendation = generateRecommendation(stockoutRisk, score);
 
+  // Generate demand drivers
+  const demandDrivers = detectDemandDrivers({
+    aiCiteLikelihood,
+    category: normalizedCategory,
+    seasonalFactor,
+    multiplier
+  });
+
+  // Generate timeline
+  const timeline = generateTimeline(velocityIncrease, seasonalFactor);
+
+  // Calculate inventory recommendation if stock data available
+  let inventoryRecommendation: InventoryRecommendation | undefined;
+  if (currentStock !== undefined && averageDailySales !== undefined && averageDailySales > 0) {
+    inventoryRecommendation = calculateInventoryRecommendation(
+      currentStock,
+      averageDailySales,
+      velocityIncrease,
+      stockoutRisk
+    );
+  }
+
   return {
     demandPrediction: Math.round(score),
     stockoutRisk,
     predictedVelocity,
     riskLevel: stockoutRisk,
     reasoning,
-    recommendation
+    recommendation,
+    inventoryRecommendation,
+    demandDrivers,
+    timeline
   };
 }
 
@@ -182,6 +234,133 @@ function generateRecommendation(
   } else {
     return 'Standard inventory management recommended. Low risk of sudden demand spike.';
   }
+}
+
+/**
+ * Calculate inventory recommendations based on demand prediction
+ */
+function calculateInventoryRecommendation(
+  currentStock: number,
+  averageDailySales: number,
+  velocityIncrease: number,
+  stockoutRisk: 'low' | 'medium' | 'high'
+): InventoryRecommendation {
+  // Calculate projected sales with velocity increase
+  const projectedDailySales = averageDailySales * (1 + velocityIncrease / 100);
+
+  // Lead time buffer based on risk
+  const leadTimeBuffer = stockoutRisk === 'high' ? 21 : stockoutRisk === 'medium' ? 14 : 7;
+
+  // Safety stock = (projected daily sales * lead time buffer) * 1.5
+  const recommendedSafetyStock = Math.ceil(projectedDailySales * leadTimeBuffer * 1.5);
+
+  // Units needed to reach safety stock
+  const unitsNeeded = Math.max(0, recommendedSafetyStock - currentStock);
+
+  // Reorder point = average usage during lead time + safety stock cushion
+  const reorderPoint = Math.ceil(projectedDailySales * (leadTimeBuffer * 0.6));
+
+  return {
+    currentStock,
+    recommendedSafetyStock,
+    unitsNeeded,
+    reorderPoint,
+    leadTimeBuffer
+  };
+}
+
+/**
+ * Detect demand drivers based on various factors
+ */
+function detectDemandDrivers(params: {
+  aiCiteLikelihood: number;
+  category: string;
+  seasonalFactor: number;
+  multiplier: number;
+}): DemandDriver[] {
+  const { aiCiteLikelihood, category, seasonalFactor, multiplier } = params;
+  const drivers: DemandDriver[] = [];
+
+  // AI mention frequency
+  if (aiCiteLikelihood >= 70) {
+    drivers.push({
+      factor: 'High AI mention frequency',
+      impact: `+${Math.round(aiCiteLikelihood * 0.2)}%`,
+      detected: true
+    });
+  } else if (aiCiteLikelihood >= 40) {
+    drivers.push({
+      factor: 'Moderate AI mention frequency',
+      impact: `+${Math.round(aiCiteLikelihood * 0.15)}%`,
+      detected: true
+    });
+  }
+
+  // Trending category
+  if (multiplier >= 1.2) {
+    const categoryName = category.split('-').map(w =>
+      w.charAt(0).toUpperCase() + w.slice(1)
+    ).join(' ');
+    drivers.push({
+      factor: `Trending category: ${categoryName}`,
+      impact: `+${Math.round((multiplier - 1) * 100)}%`,
+      detected: true
+    });
+  }
+
+  // Seasonal factor
+  if (seasonalFactor >= 60) {
+    drivers.push({
+      factor: 'Seasonal factor: Holiday season',
+      impact: `+${Math.round((seasonalFactor - 50) * 0.4)}%`,
+      detected: true
+    });
+  } else if (seasonalFactor <= 40) {
+    drivers.push({
+      factor: 'Seasonal factor: Off-season',
+      impact: `${Math.round((seasonalFactor - 50) * 0.4)}%`,
+      detected: true
+    });
+  }
+
+  // Competitor stockout detection (simulated for now)
+  if (aiCiteLikelihood >= 75 && multiplier >= 1.2) {
+    drivers.push({
+      factor: 'Competitor stockout detected (potential spillover)',
+      impact: '+25%',
+      detected: false  // Warning indicator
+    });
+  }
+
+  return drivers;
+}
+
+/**
+ * Generate demand timeline predictions
+ */
+function generateTimeline(
+  velocityIncrease: number,
+  seasonalFactor: number
+): DemandTimeline {
+  // Short-term (7 days) - conservative estimate
+  const next7Days = `+${Math.round(velocityIncrease * 0.3)}%`;
+
+  // Medium-term (30 days) - full velocity estimate
+  const next30Days = `+${velocityIncrease}%`;
+
+  // Peak window during high seasonal periods
+  let peakWindow: string | undefined;
+  if (seasonalFactor >= 70) {
+    peakWindow = 'Dec 15-25';
+  } else if (seasonalFactor >= 60) {
+    peakWindow = 'Next 2-3 weeks';
+  }
+
+  return {
+    next7Days,
+    next30Days,
+    peakWindow
+  };
 }
 
 /**

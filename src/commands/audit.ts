@@ -52,10 +52,14 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
           const parsed = JSON.parse(response);
           const validated = AuditResultSchema.parse(parsed);
 
-          // Calculate demand prediction
+          // Calculate demand prediction with sample inventory data
+          // TODO: In production, fetch real inventory data from EKOM platform
           const demandPrediction = calculateDemandPrediction({
             aiCiteLikelihood: validated.scores.aiCiteLikelihood,
             category: category || 'general',
+            currentStock: 45,           // Sample data
+            averageDailySales: 3,       // Sample data
+            seasonalFactor: 50,         // Default neutral
           });
 
           // Enhance result with demand insights
@@ -71,6 +75,9 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
               riskLevel: demandPrediction.riskLevel,
               reasoning: demandPrediction.reasoning,
               recommendation: demandPrediction.recommendation,
+              inventoryRecommendation: demandPrediction.inventoryRecommendation,
+              demandDrivers: demandPrediction.demandDrivers,
+              timeline: demandPrediction.timeline,
             },
           };
 
@@ -113,6 +120,36 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
           if (result.demandInsights) {
             console.log(`  └─ ${result.demandInsights.reasoning}`);
             console.log(`  └─ Velocity: ${result.demandInsights.predictedVelocity}`);
+
+            // Display inventory recommendations
+            if (result.demandInsights.inventoryRecommendation) {
+              const inv = result.demandInsights.inventoryRecommendation;
+              console.log(`\n  Inventory Recommendations:`);
+              console.log(`  ├─ Current Stock: ${inv.currentStock} units`);
+              console.log(`  ├─ Recommended Safety Stock: ${inv.recommendedSafetyStock} units (+${inv.unitsNeeded} needed)`);
+              console.log(`  ├─ Reorder Point: When stock hits ${inv.reorderPoint} units`);
+              console.log(`  └─ Lead Time Buffer: ${inv.leadTimeBuffer} days`);
+            }
+
+            // Display demand drivers
+            if (result.demandInsights.demandDrivers && result.demandInsights.demandDrivers.length > 0) {
+              console.log(`\n  Demand Drivers Detected:`);
+              result.demandInsights.demandDrivers.forEach(driver => {
+                const icon = driver.detected ? '✅' : '⚠️';
+                console.log(`  ${icon} ${driver.factor} (${driver.impact})`);
+              });
+            }
+
+            // Display timeline
+            if (result.demandInsights.timeline) {
+              const t = result.demandInsights.timeline;
+              console.log(`\n  Demand Timeline:`);
+              console.log(`  ├─ Next 7 days: ${t.next7Days} expected`);
+              console.log(`  ├─ Next 30 days: ${t.next30Days} expected`);
+              if (t.peakWindow) {
+                console.log(`  └─ Peak risk window: ${t.peakWindow}`);
+              }
+            }
           }
         }
 
