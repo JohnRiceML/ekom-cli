@@ -10,7 +10,9 @@ export const IssueSchema = z.object({
 export const NextBestActionSchema = z.object({
   action: z.string(),
   field: z.string().optional(),
-  suggest: z.string().optional(),
+  suggest: z.union([z.string(), z.array(z.string())]).optional().transform(val =>
+    Array.isArray(val) ? val.join('; ') : val
+  ),
 });
 
 export const AuditScoresSchema = z.object({
@@ -131,9 +133,20 @@ export type SimulateQueryResult = z.infer<typeof SimulateQueryResultSchema>;
 export type SimulateSummary = z.infer<typeof SimulateSummarySchema>;
 export type SimulateResult = z.infer<typeof SimulateResultSchema>;
 
+export interface PDPSignals {
+  price?: number;
+  currency?: string;
+  availability?: string;
+  reviewCount?: number;
+  rating?: number;
+  brand?: string;
+  inStock?: boolean;
+}
+
 export interface ExtractedData {
   url: string;
   title: string;
   metas: Record<string, string>;
   jsonld: any[];
+  signals?: PDPSignals;
 }

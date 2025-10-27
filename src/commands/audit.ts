@@ -52,14 +52,20 @@ export async function auditCommand(urlOrFile: string, options: AuditOptions): Pr
           const parsed = JSON.parse(response);
           const validated = AuditResultSchema.parse(parsed);
 
-          // Calculate demand prediction with sample inventory data
+          // Calculate demand prediction with PDP signals and sample inventory data
           // TODO: In production, fetch real inventory data from EKOM platform
+          // NOTE: Using simulated PDP signals for MVP demo (Amazon blocks scrapers)
           const demandPrediction = calculateDemandPrediction({
             aiCiteLikelihood: validated.scores.aiCiteLikelihood,
             category: category || 'general',
             currentStock: 45,           // Sample data
             averageDailySales: 3,       // Sample data
             seasonalFactor: 50,         // Default neutral
+            // PDP signals from extracted data (with fallback to simulated data for demo)
+            price: data.signals?.price || 24.99,        // Simulated: low price point
+            reviewCount: data.signals?.reviewCount || 1247,  // Simulated: moderate social proof
+            rating: data.signals?.rating || 4.3,        // Simulated: good rating
+            inStock: data.signals?.inStock ?? true,     // Simulated: in stock
           });
 
           // Enhance result with demand insights

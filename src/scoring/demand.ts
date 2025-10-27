@@ -12,6 +12,11 @@ export interface DemandPredictionInput {
   seasonalFactor?: number;         // 0-100 (optional)
   currentStock?: number;           // Current inventory units
   averageDailySales?: number;      // Average units sold per day
+  // PDP signals
+  price?: number;
+  reviewCount?: number;
+  rating?: number;
+  inStock?: boolean;
 }
 
 export interface DemandDriver {
@@ -78,7 +83,11 @@ export function calculateDemandPrediction(
     productAge = 365,
     seasonalFactor = 50,
     currentStock,
-    averageDailySales
+    averageDailySales,
+    price,
+    reviewCount,
+    rating,
+    inStock = true
   } = input;
 
   // Base score = AI visibility (most important factor)
@@ -99,6 +108,38 @@ export function calculateDemandPrediction(
 
   // Seasonal adjustment (±15 points max)
   score += (seasonalFactor - 50) * 0.3;
+
+  // PDP Signal Adjustments
+
+  // Social proof: High reviews + rating = higher viral potential
+  if (reviewCount !== undefined && reviewCount > 0) {
+    if (reviewCount > 10000) {
+      score *= 1.15;  // Massive social proof = higher demand volatility
+    } else if (reviewCount > 1000) {
+      score *= 1.10;  // Strong social proof
+    } else if (reviewCount > 100) {
+      score *= 1.05;  // Moderate social proof
+    }
+  }
+
+  // Rating quality amplifier
+  if (rating !== undefined && rating >= 4.5 && reviewCount && reviewCount > 100) {
+    score *= 1.05;  // High-rated products with good volume = more shareable
+  }
+
+  // Price point influence
+  if (price !== undefined) {
+    if (price < 30) {
+      score *= 1.1;  // Low price = impulse buying + viral sharing
+    } else if (price > 500) {
+      score *= 0.9;  // High price = more deliberate purchases, less volatile
+    }
+  }
+
+  // Stock status (critical!)
+  if (!inStock) {
+    score *= 0.1;  // Out of stock = minimal demand risk (can't sell what you don't have)
+  }
 
   // Cap at 100, floor at 0
   score = Math.min(100, Math.max(0, score));
@@ -136,7 +177,11 @@ export function calculateDemandPrediction(
     aiCiteLikelihood,
     category: normalizedCategory,
     seasonalFactor,
-    multiplier
+    multiplier,
+    reviewCount,
+    rating,
+    price,
+    inStock
   });
 
   // Generate timeline
@@ -277,8 +322,12 @@ function detectDemandDrivers(params: {
   category: string;
   seasonalFactor: number;
   multiplier: number;
+  reviewCount?: number;
+  rating?: number;
+  price?: number;
+  inStock?: boolean;
 }): DemandDriver[] {
-  const { aiCiteLikelihood, category, seasonalFactor, multiplier } = params;
+  const { aiCiteLikelihood, category, seasonalFactor, multiplier, reviewCount, rating, price, inStock } = params;
   const drivers: DemandDriver[] = [];
 
   // AI mention frequency
@@ -305,6 +354,64 @@ function detectDemandDrivers(params: {
       factor: `Trending category: ${categoryName}`,
       impact: `+${Math.round((multiplier - 1) * 100)}%`,
       detected: true
+    });
+  }
+
+  // Social proof driver
+  if (reviewCount !== undefined && reviewCount > 0) {
+    if (reviewCount > 10000) {
+      drivers.push({
+        factor: `Massive social proof: ${reviewCount.toLocaleString()} reviews`,
+        impact: '+15%',
+        detected: true
+      });
+    } else if (reviewCount > 1000) {
+      drivers.push({
+        factor: `Strong social proof: ${reviewCount.toLocaleString()} reviews`,
+        impact: '+10%',
+        detected: true
+      });
+    } else if (reviewCount > 100) {
+      drivers.push({
+        factor: `Moderate social proof: ${reviewCount} reviews`,
+        impact: '+5%',
+        detected: true
+      });
+    }
+  }
+
+  // High rating amplifier
+  if (rating !== undefined && rating >= 4.5 && reviewCount && reviewCount > 100) {
+    drivers.push({
+      factor: `High rating: ${rating}/5.0 stars`,
+      impact: '+5%',
+      detected: true
+    });
+  }
+
+  // Price point driver
+  if (price !== undefined) {
+    if (price < 30) {
+      drivers.push({
+        factor: `Low price point: $${price.toFixed(2)} (impulse buy)`,
+        impact: '+10%',
+        detected: true
+      });
+    } else if (price > 500) {
+      drivers.push({
+        factor: `High price point: $${price.toFixed(2)} (deliberate purchase)`,
+        impact: '-10%',
+        detected: true
+      });
+    }
+  }
+
+  // Stock status warning
+  if (inStock === false) {
+    drivers.push({
+      factor: 'Product out of stock',
+      impact: '-90%',
+      detected: false  // Warning
     });
   }
 
